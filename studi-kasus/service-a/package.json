@@ -1,0 +1,7 @@
+{
+  "name": "service-a",
+  "version": "1.0.0",
+  "dependencies": {
+    "libX": "1.4.0"
+  }
+}
