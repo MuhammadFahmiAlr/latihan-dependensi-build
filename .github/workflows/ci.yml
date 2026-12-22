@@ -1,0 +1,89 @@
+name: CI - Dependency & Build Standards
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build & Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: 'package-lock.json'
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Syntax check
+        run: node --check index.js
+
+  test:
+    name: Smoke Test
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: 'package-lock.json'
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Run smoke tests
+        run: npm test
+
+  security-audit:
+    name: Security Audit
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: 'package-lock.json'
+
+      - name: Audit high and critical vulnerabilities
+        run: npm audit --audit-level=high
+
+  docker-build:
+    name: Docker Multi-Stage Build
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production image
+        run: docker build -t latihan-dependensi-build:ci .
+
+      - name: Run container smoke test
+        run: |
+          docker run -d --name app-ci -p 3000:3000 latihan-dependensi-build:ci
+          sleep 3
+          curl -sf http://localhost:3000/health
+          docker rm -f app-ci
