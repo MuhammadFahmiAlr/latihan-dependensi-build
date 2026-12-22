@@ -1,5 +1,5 @@
 # Stage 1: builder (install production dependencies deterministically)
-FROM node:20.11.1-alpine AS builder
+FROM node:26.15.1-alpine AS builder
 WORKDIR /app
 
 # Copy manifest dan lockfile lebih dulu agar Docker layer caching optimal
@@ -10,7 +10,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY . .
 
 # Stage 2: runtime (image akhir kecil dan berjalan sebagai non-root)
-FROM node:20.11.1-alpine AS runtime
+FROM node:26.15.1-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
